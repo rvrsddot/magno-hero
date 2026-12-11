@@ -13,9 +13,8 @@
   .track{display:flex;height:100%;will-change:transform;transition:transform var(--dur) var(--ease)}
   .track.nt{transition:none}
   .slide{flex:0 0 100%;height:100%;overflow:hidden;position:relative}
-  .slide img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--pos,50% 50%);transform:scale(var(--z,1));transform-origin:var(--pos,50% 50%);display:block;pointer-events:none;-webkit-user-drag:none}
+  .slide img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--pos,50% 50%);display:block;pointer-events:none;-webkit-user-drag:none}
   .slide{clip-path:inset(0)}
-  @media (max-aspect-ratio:1/1){.slide img{transform:none}}
   .ui{position:absolute;z-index:4;left:0;right:0;bottom:clamp(12px,3vh,30px);display:flex;align-items:center;justify-content:center;gap:clamp(12px,2vw,24px)}
   .arrow{width:clamp(34px,4.4vw,48px);aspect-ratio:1;border-radius:50%;border:1.5px solid #fbf3dc;background:rgba(60,35,22,.28);
     backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#fbf3dc;cursor:pointer;display:grid;place-items:center;transition:background .25s,color .25s}
@@ -41,17 +40,17 @@
 <script>
 /* ===== FOTO: aggiungi/togli/riordina qui =====
    n = numero file img/NN-LARGHEZZA.jpg · w = larghezze disponibili
-   z = ingrandimento su schermi larghi (1 = nessuno) · pos = punto della foto che resta sempre visibile quando viene ritagliata (x% y%) */
+   pos = punto della foto che resta sempre visibile quando viene ritagliata (x% y%) */
 var SLIDES=[
- {n:'bis',z:1.2,c:['#4f4542','#78695f'],w:[480,900,1448],pos:'49% 50%',alt:'Biscotti sotto una campana di vetro'},
+ {n:'bis',c:['#4f4542','#78695f'],w:[480,900,1448],pos:'49% 50%',alt:'Biscotti sotto una campana di vetro'},
  {n:'03',c:['#777981','#82704f'],w:[480,900,1600],pos:'40% 50%',alt:'Panettone spezzato con gocce di cioccolato'},
  {n:'mig',c:['#d1661f','#e98e3d'],w:[480,900,1600],pos:'48% 50%',alt:'Mignon di pasticceria'},
- {n:'pan',z:1.3,c:['#bc6530','#de8e56'],w:[480,900,1536],pos:'50% 50%',alt:'Pancake con frutti di bosco e sciroppo'},
- {n:'cro',z:1.15,c:['#e08a4e','#a46038'],w:[480,900,1600],pos:'52% 50%',alt:'Croissant con prosciutto e formaggio'},
- {n:'07',z:1.15,c:['#8e9ea6','#9cacb9'],w:[480,900,1600],pos:'33% 50%',alt:'Panettone e confezioni'},
- {n:'08',z:1.55,c:['#bcdeeb','#b1d7e7'],w:[480,900,1600],pos:'50% 50%',alt:'Soldatini di cioccolato'},
- {n:'09',z:1.1,c:['#91acbd','#51656f'],w:[480,900,1600],pos:'38% 50%',alt:'Lingottini di cioccolato'},
- {n:'10',z:1.1,c:['#c36021','#f68d42'],w:[480,900,1600],pos:'32% 50%',alt:'Creme di pistacchio e nocciola'}
+ {n:'pan',c:['#bc6530','#de8e56'],w:[480,900,1536],pos:'50% 50%',alt:'Pancake con frutti di bosco e sciroppo'},
+ {n:'cro',c:['#e08a4e','#a46038'],w:[480,900,1600],pos:'52% 50%',alt:'Croissant con prosciutto e formaggio'},
+ {n:'07',c:['#8e9ea6','#9cacb9'],w:[480,900,1600],pos:'33% 50%',alt:'Panettone e confezioni'},
+ {n:'08',c:['#bcdeeb','#b1d7e7'],w:[480,900,1600],pos:'50% 50%',alt:'Soldatini di cioccolato'},
+ {n:'09',c:['#91acbd','#51656f'],w:[480,900,1600],pos:'38% 50%',alt:'Lingottini di cioccolato'},
+ {n:'10',c:['#c36021','#f68d42'],w:[480,900,1600],pos:'32% 50%',alt:'Creme di pistacchio e nocciola'}
 ];
 var DELAY=2000;   /* pausa tra una foto e l'altra (ms) */
 (function(){
@@ -59,7 +58,7 @@ var DELAY=2000;   /* pausa tra una foto e l'altra (ms) */
   function mk(s,eager){
     var d=document.createElement('div');d.className='slide';d.style.setProperty('--pos',s.pos||'50% 50%');
     var base='img/'+s.n+'-',big=base+s.w[s.w.length-1]+'.jpg';
-    d.style.setProperty('--z',s.z||1);d.style.setProperty('--c1',s.c[0]);d.style.setProperty('--c2',s.c[1]);
+    d.style.setProperty('--c1',s.c[0]);d.style.setProperty('--c2',s.c[1]);
     var im=new Image();im.className='fg';im.alt=s.alt||'';im.draggable=false;if(!eager)im.loading='lazy';
     im.srcset=s.w.map(function(w){return base+w+'.jpg '+w+'w'}).join(',');im.sizes='100vw';im.src=big;
     d.appendChild(im);return d;
