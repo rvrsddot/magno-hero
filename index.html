@@ -14,10 +14,10 @@
   .track.nt{transition:none}
   .slide{flex:0 0 100%;height:100%;overflow:hidden;position:relative}
   .slide img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--pos,50% 50%);display:block;pointer-events:none;-webkit-user-drag:none}
-  .slide .bg{display:none}
-  /* iframe stretto/verticale: foto intera, mai tagliata, su fondo sfumato dello stesso colore */
+  .slide{clip-path:inset(0)}
+  /* iframe stretto/verticale: foto intera, mai tagliata; fondo = colori dei bordi della foto */
   @media (max-aspect-ratio:6/5){
-    .slide .bg{display:block;filter:blur(28px) saturate(1.15);transform:scale(1.25)}
+    .slide{background:linear-gradient(var(--c1),var(--c2))}
     .slide .fg{object-fit:contain;object-position:50% 50%}
   }
   .ui{position:absolute;z-index:4;left:0;right:0;bottom:clamp(12px,3vh,30px);display:flex;align-items:center;justify-content:center;gap:clamp(12px,2vw,24px)}
@@ -47,16 +47,16 @@
    n = numero file img/NN-LARGHEZZA.jpg · w = larghezze disponibili
    pos = punto della foto che resta sempre visibile quando viene ritagliata (x% y%) */
 var SLIDES=[
- {n:'01',w:[480,1600],pos:'45% 50%',alt:'Pancake con frutti di bosco e sciroppo'},
- {n:'02',w:[480,1600],pos:'50% 50%',alt:'Biscotti sotto una campana di vetro'},
- {n:'03',w:[480,1600],pos:'50% 50%',alt:'Crema di pistacchio'},
- {n:'04',w:[480,1600],pos:'50% 50%',alt:'Mignon di pasticceria'},
- {n:'05',w:[480,1600],pos:'50% 50%',alt:'Profiteroles al cioccolato'},
- {n:'06',w:[480,1600],pos:'45% 50%',alt:'Croissant con prosciutto e formaggio'},
- {n:'07',w:[480,900,1600],pos:'38% 50%',alt:'Panettone e confezioni'},
- {n:'08',w:[480,900,1600],pos:'50% 50%',alt:'Soldatini di cioccolato'},
- {n:'09',w:[480,900,1600],pos:'38% 50%',alt:'Lingottini di cioccolato'},
- {n:'10',w:[480,900,1600],pos:'50% 50%',alt:'Creme di pistacchio e nocciola'}
+ {n:'01',c:['#4b4849','#ab9685'],w:[480,1600],pos:'45% 50%',alt:'Pancake con frutti di bosco e sciroppo'},
+ {n:'02',c:['#524744','#7c6c62'],w:[480,1600],pos:'50% 50%',alt:'Biscotti sotto una campana di vetro'},
+ {n:'03',c:['#ebcdab','#f2dec5'],w:[480,1600],pos:'50% 50%',alt:'Crema di pistacchio'},
+ {n:'04',c:['#d76b22','#e78d3c'],w:[480,1600],pos:'50% 50%',alt:'Mignon di pasticceria'},
+ {n:'05',c:['#de8541','#c57035'],w:[480,1600],pos:'50% 50%',alt:'Profiteroles al cioccolato'},
+ {n:'06',c:['#df894e','#a46038'],w:[480,1600],pos:'45% 50%',alt:'Croissant con prosciutto e formaggio'},
+ {n:'07',c:['#8e9ea6','#9cacb9'],w:[480,900,1600],pos:'38% 50%',alt:'Panettone e confezioni'},
+ {n:'08',c:['#bcdeeb','#b1d7e7'],w:[480,900,1600],pos:'50% 50%',alt:'Soldatini di cioccolato'},
+ {n:'09',c:['#91acbd','#51656f'],w:[480,900,1600],pos:'38% 50%',alt:'Lingottini di cioccolato'},
+ {n:'10',c:['#c36021','#f68d42'],w:[480,900,1600],pos:'50% 50%',alt:'Creme di pistacchio e nocciola'}
 ];
 var DELAY=2000;   /* pausa tra una foto e l'altra (ms) */
 (function(){
@@ -64,10 +64,10 @@ var DELAY=2000;   /* pausa tra una foto e l'altra (ms) */
   function mk(s,eager){
     var d=document.createElement('div');d.className='slide';d.style.setProperty('--pos',s.pos||'50% 50%');
     var base='img/'+s.n+'-',big=base+s.w[s.w.length-1]+'.jpg';
-    var bg=new Image();bg.className='bg';bg.alt='';bg.src=base+'480.jpg';bg.draggable=false;
+    d.style.setProperty('--c1',s.c[0]);d.style.setProperty('--c2',s.c[1]);
     var im=new Image();im.className='fg';im.alt=s.alt||'';im.draggable=false;if(!eager)im.loading='lazy';
     im.srcset=s.w.map(function(w){return base+w+'.jpg '+w+'w'}).join(',');im.sizes='100vw';im.src=big;
-    d.appendChild(bg);d.appendChild(im);return d;
+    d.appendChild(im);return d;
   }
   /* cloni ai lati per il giro continuo */
   track.appendChild(mk(SLIDES[N-1],true));
