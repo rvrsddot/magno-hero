@@ -4,15 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Magno — Hero</title>
-<link rel="preload" as="image" imagesrcset="img/bis-480.webp 480w,img/bis-800.webp 800w,img/bis-1280.webp 1280w,img/bis-1920.webp 1920w,img/bis-2560.webp 2560w" imagesizes="100vw">
+<link rel="preload" as="image" imagesrcset="img/03-480.webp 480w,img/03-800.webp 800w,img/03-1280.webp 1280w,img/03-1920.webp 1920w,img/03-2560.webp 2560w" imagesizes="100vw">
 <style>
   :root{--cream:#f3e7c7;--cocoa:#5d3a2a;--ease:cubic-bezier(.65,0,.25,1);--dur:650ms}
   *{box-sizing:border-box;margin:0}
   html,body{width:100%;height:100%;overflow:hidden;background:var(--cream)}
   .hero{position:relative;width:100%;height:100%;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
   .hero.drag{cursor:grabbing}
-  .track{display:flex;height:100%;will-change:transform;transition:transform var(--dur) var(--ease)}
-  .track.nt{transition:none}
+  .track{display:flex;height:100%;will-change:transform}
   .slide{flex:0 0 100%;height:100%;overflow:hidden;position:relative}
   .slide img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--pos,50% 50%);display:block;pointer-events:none;-webkit-user-drag:none}
   .slide{clip-path:inset(0)}
@@ -26,7 +25,6 @@
   .dot.on{background:#fbf3dc;transform:scale(1.3)}
   :focus-visible{outline:2px solid #fbf3dc;outline-offset:3px}
   @media (max-width:560px){.arrow{display:none}.dot{width:7px;height:7px}.dots{gap:6px}}
-  @media (prefers-reduced-motion:reduce){.track{transition-duration:.01ms}}
 </style>
 </head>
 <body>
@@ -43,7 +41,6 @@
    n = nome file img/NOME-LARGHEZZA.webp (480-800-1280-1920-2560)
    pos = punto della foto che resta sempre visibile quando viene ritagliata (x% y%) */
 var SLIDES=[
- {n:'bis',c:['#4f4542','#78695f'],pos:'49% 50%',alt:'Biscotti sotto una campana di vetro'},
  {n:'03',c:['#777981','#82704f'],pos:'40% 38%',alt:'Panettone spezzato con gocce di cioccolato'},
  {n:'mig',c:['#d1661f','#e98e3d'],pos:'48% 50%',alt:'Mignon di pasticceria'},
  {n:'pan',c:['#bc6530','#de8e56'],pos:'50% 6%',alt:'Pancake con frutti di bosco e sciroppo'},
@@ -53,7 +50,8 @@ var SLIDES=[
  {n:'09',c:['#91acbd','#51656f'],pos:'38% 50%',alt:'Lingottini di cioccolato'},
  {n:'10',c:['#c36021','#f68d42'],pos:'32% 50%',alt:'Creme di pistacchio e nocciola'}
 ];
-var DELAY=2000;   /* pausa tra una foto e l'altra (ms) */
+var SPEED=0.22;   /* foto al secondo: piu alto = piu veloce (0.22 = ~4,5 s a foto) */
+var SPEED_MS=700; /* durata dello scatto con frecce/pallini (ms) */
 (function(){
   var hero=document.getElementById('hero'),track=document.getElementById('track'),dotsEl=document.getElementById('dots'),N=SLIDES.length;
   var WS=[480,800,1280,1920,2560];
@@ -70,41 +68,38 @@ var DELAY=2000;   /* pausa tra una foto e l'altra (ms) */
   track.appendChild(mk(SLIDES[N-1],false));
   SLIDES.forEach(function(s,n){track.appendChild(mk(s,n<2))});
   track.appendChild(mk(SLIDES[0],false));
-  var i=0,t,busy=false,dots=[];            /* i = indice reale 0..N-1, posizione nel track = i+1 */
+  /* scorrimento continuo: p = posizione in "foto" (0..N), il nastro non si ferma mai */
+  var p=0,anim=null,dragging=false,hover=false,vis=true,last=0,dots=[];
+  var reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
   SLIDES.forEach(function(_,n){var b=document.createElement('button');b.className='dot'+(n?'':' on');
-    b.setAttribute('aria-label','Foto '+(n+1));b.onclick=function(){go(n,true)};dotsEl.appendChild(b);dots.push(b)});
-  function pos(p,anim){track.classList.toggle('nt',!anim);track.style.transform='translateX('+(-p*100)+'%)'}
-  function mark(){dots.forEach(function(d,n){d.classList.toggle('on',n===((i%N)+N)%N)})}
-  pos(1,false);
-  function go(n,user){
-    if(busy)return;busy=true;i=n;pos(i+1,true);mark();
-    if(user)restart();
-    setTimeout(function(){
-      if(i<0){i=N-1;pos(i+1,false)}else if(i>=N){i=0;pos(1,false)}
-      mark();busy=false;
-    },parseFloat(getComputedStyle(track).transitionDuration)*1000+30);
-  }
-  function restart(){clearInterval(t);
-    if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
-    t=setInterval(function(){go(i+1)},DELAY)}
-  document.getElementById('prev').onclick=function(){go(i-1,true)};
-  document.getElementById('next').onclick=function(){go(i+1,true)};
-  hero.addEventListener('mouseenter',function(){clearInterval(t)});
-  hero.addEventListener('mouseleave',restart);
-  document.addEventListener('visibilitychange',function(){document.hidden?clearInterval(t):restart()});
-  document.addEventListener('keydown',function(e){if(e.key==='ArrowLeft')go(i-1,true);if(e.key==='ArrowRight')go(i+1,true)});
-  /* trascinamento: la foto segue il dito/mouse */
-  var x0=null,dx=0,w=0;
-  hero.addEventListener('pointerdown',function(e){if(busy||e.target.closest('.ui'))return;x0=e.clientX;dx=0;w=hero.clientWidth;
-    clearInterval(t);hero.classList.add('drag');track.classList.add('nt');try{hero.setPointerCapture(e.pointerId)}catch(_){}});
-  hero.addEventListener('pointermove',function(e){if(x0===null)return;dx=e.clientX-x0;
-    track.style.transform='translateX('+(-(i+1)*100+dx/w*100)+'%)'});
-  function end(){if(x0===null)return;var d=dx;x0=null;hero.classList.remove('drag');track.classList.remove('nt');
-    if(Math.abs(d)>w*0.15)go(i+(d<0?1:-1),true);else{pos(i+1,true);restart()}}
+    b.setAttribute('aria-label','Foto '+(n+1));b.onclick=function(){goTo(n)};dotsEl.appendChild(b);dots.push(b)});
+  function render(){track.style.transform='translate3d('+(-(p+1)*100)+'%,0,0)';
+    var k=Math.round(p)%N;if(k<0)k+=N;dots.forEach(function(d,n){d.classList.toggle('on',n===k)})}
+  function wrap(){p=((p%N)+N)%N}
+  function glide(to){var from=p;anim={from:from,to:to,t0:performance.now(),d:SPEED_MS}}
+  function goTo(n){wrap();var d=n-p;if(d>N/2)d-=N;if(d<-N/2)d+=N;glide(p+d)}
+  function step(k){wrap();glide(Math.round(p)+k)}
+  function frame(now){
+    var dt=Math.min(now-last,100);last=now;
+    if(anim){var u=Math.min((now-anim.t0)/anim.d,1),e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
+      p=anim.from+(anim.to-anim.from)*e;if(u>=1){anim=null;wrap()}}
+    else if(!dragging&&!hover&&vis&&!reduce&&!document.hidden){p+=SPEED*dt/1000;if(p>=N)p-=N}
+    render();requestAnimationFrame(frame)}
+  document.getElementById('prev').onclick=function(){step(-1)};
+  document.getElementById('next').onclick=function(){step(1)};
+  hero.addEventListener('mouseenter',function(){hover=true});
+  hero.addEventListener('mouseleave',function(){hover=false});
+  document.addEventListener('keydown',function(e){if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
+  /* trascinamento: il nastro segue il dito/mouse */
+  var x0=null,p0=0,w=0,lx=0,vx=0;
+  hero.addEventListener('pointerdown',function(e){if(e.target.closest('.ui'))return;anim=null;wrap();x0=e.clientX;lx=x0;vx=0;p0=p;w=hero.clientWidth;
+    dragging=true;hero.classList.add('drag');try{hero.setPointerCapture(e.pointerId)}catch(_){}});
+  hero.addEventListener('pointermove',function(e){if(x0===null)return;vx=e.clientX-lx;lx=e.clientX;p=p0-(e.clientX-x0)/w});
+  function end(){if(x0===null)return;x0=null;dragging=false;hero.classList.remove('drag');
+    var inertia=-vx/w*6;glide(p+Math.max(-1,Math.min(1,inertia)))}
   hero.addEventListener('pointerup',end);hero.addEventListener('pointercancel',end);
-  if('IntersectionObserver' in window){new IntersectionObserver(function(en){
-    en[0].isIntersecting?restart():clearInterval(t)},{threshold:.2}).observe(hero)}
-  restart();
+  if('IntersectionObserver' in window){new IntersectionObserver(function(en){vis=en[0].isIntersecting},{threshold:.2}).observe(hero)}
+  requestAnimationFrame(function(t){last=t;frame(t)});
 })();
 </script>
 </body>
