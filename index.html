@@ -50,8 +50,8 @@ var SLIDES=[
  {n:'09',c:['#91acbd','#51656f'],pos:'38% 50%',alt:'Lingottini di cioccolato'},
  {n:'10',c:['#c36021','#f68d42'],pos:'32% 50%',alt:'Creme di pistacchio e nocciola'}
 ];
-var SPEED=0.22;   /* foto al secondo: piu alto = piu veloce (0.22 = ~4,5 s a foto) */
-var SPEED_MS=700; /* durata dello scatto con frecce/pallini (ms) */
+var HOLD=2000;    /* pausa su ogni foto (ms) */
+var SPEED_MS=1400; /* durata dello scorrimento tra due foto (ms): piu alto = piu morbido */
 (function(){
   var hero=document.getElementById('hero'),track=document.getElementById('track'),dotsEl=document.getElementById('dots'),N=SLIDES.length;
   var WS=[480,800,1280,1920,2560];
@@ -68,8 +68,8 @@ var SPEED_MS=700; /* durata dello scatto con frecce/pallini (ms) */
   track.appendChild(mk(SLIDES[N-1],false));
   SLIDES.forEach(function(s,n){track.appendChild(mk(s,n<2))});
   track.appendChild(mk(SLIDES[0],false));
-  /* scorrimento continuo: p = posizione in "foto" (0..N), il nastro non si ferma mai */
-  var p=0,anim=null,dragging=false,hover=false,vis=true,last=0,dots=[];
+  /* scorrimento morbido: p = posizione in "foto" (0..N); pausa, poi la striscia scivola alla successiva */
+  var nextAt=0,p=0,anim=null,dragging=false,hover=false,vis=true,last=0,dots=[];
   var reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
   SLIDES.forEach(function(_,n){var b=document.createElement('button');b.className='dot'+(n?'':' on');
     b.setAttribute('aria-label','Foto '+(n+1));b.onclick=function(){goTo(n)};dotsEl.appendChild(b);dots.push(b)});
@@ -81,9 +81,10 @@ var SPEED_MS=700; /* durata dello scatto con frecce/pallini (ms) */
   function step(k){wrap();glide(Math.round(p)+k)}
   function frame(now){
     var dt=Math.min(now-last,100);last=now;
-    if(anim){var u=Math.min((now-anim.t0)/anim.d,1),e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
-      p=anim.from+(anim.to-anim.from)*e;if(u>=1){anim=null;wrap()}}
-    else if(!dragging&&!hover&&vis&&!reduce&&!document.hidden){p+=SPEED*dt/1000;if(p>=N)p-=N}
+    if(anim){var u=Math.min((now-anim.t0)/anim.d,1),e=u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;
+      p=anim.from+(anim.to-anim.from)*e;if(u>=1){anim=null;wrap();nextAt=now+HOLD}}
+    else if(!dragging&&!hover&&vis&&!reduce&&!document.hidden){if(now>=nextAt)step(1)}
+    else nextAt=now+HOLD
     render();requestAnimationFrame(frame)}
   document.getElementById('prev').onclick=function(){step(-1)};
   document.getElementById('next').onclick=function(){step(1)};
@@ -99,7 +100,7 @@ var SPEED_MS=700; /* durata dello scatto con frecce/pallini (ms) */
     var inertia=-vx/w*6;glide(p+Math.max(-1,Math.min(1,inertia)))}
   hero.addEventListener('pointerup',end);hero.addEventListener('pointercancel',end);
   if('IntersectionObserver' in window){new IntersectionObserver(function(en){vis=en[0].isIntersecting},{threshold:.2}).observe(hero)}
-  requestAnimationFrame(function(t){last=t;frame(t)});
+  requestAnimationFrame(function(t){last=t;nextAt=t+HOLD;frame(t)});
 })();
 </script>
 </body>
